@@ -1,0 +1,149 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zing.Stream - Cloud Admin</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .card { width: 100%; max-width: 600px; background: #1e293b; padding: 30px; border-radius: 12px; border: 1px solid #334155; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        h2 { text-align: center; margin-bottom: 20px; color: #38bdf8; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #94a3b8; font-size: 14px; }
+        input { width: 100%; padding: 12px; background: #0f172a; border: 1px solid #334155; border-radius: 6px; color: #fff; font-size: 16px; }
+        button { width: 100%; padding: 12px; background: #38bdf8; border: none; border-radius: 6px; color: #0f172a; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #0ea5e9; }
+        .hidden { display: none; }
+        #status { text-align: center; font-weight: bold; margin-top: 10px; }
+        .manage-section { margin-top: 30px; border-top: 1px solid #334155; padding-top: 20px; }
+        .admin-video-item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 12px; border-radius: 6px; margin-bottom: 10px; border-left: 4px solid #a78bfa; }
+        .v-title { font-size: 14px; color: #e2e8f0; font-weight: bold; max-width: 70%; word-wrap: break-word; }
+        .del-btn { width: auto; padding: 6px 12px; background: #f87171; color: #fff; font-size: 13px; border-radius: 4px; border: none; cursor: pointer; }
+        .del-btn:hover { background: #ef4444; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div id="lockScreen">
+        <h2>🔐 Admin Security Access</h2>
+        <div class="input-group">
+            <label>Enter Secret Password:</label>
+            <input type="password" id="password" placeholder="Password daalo...">
+        </div>
+        <button onclick="unlock()">Unlock Control Panel</button>
+        <p id="loginError" style="color: #f87171; text-align: center; margin-top: 10px;"></p>
+    </div>
+
+    <div id="controlPanel" class="hidden">
+        <h2>🎬 Cloud Link Broadcaster</h2>
+        <div class="input-group">
+            <label>Video / Match Name:</label>
+            <input type="text" id="title" placeholder="Ex: Free Fire Rush Short">
+        </div>
+        <div class="input-group">
+            <label>Any Video Link (YouTube/Cloud/Drive):</label>
+            <input type="text" id="url" placeholder="Paste link here...">
+        </div>
+        <button onclick="pushLink()">🚀 Add to User List</button>
+        <p id="status"></p>
+
+        <div class="manage-section">
+            <h3 style="color: #a78bfa; margin-bottom: 15px; font-size: 16px;">🗑️ Manage Uploaded Videos</h3>
+            <div id="adminVideoList">
+                <p style="text-align: center; color: #64748b; font-size: 13px;">Loading playlist...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBNgkbcuLuNThYebTsbz4RSEQqcgp7ug28",
+        authDomain: "general-tv1.firebaseapp.com",
+        databaseURL: "https://general-tv1-default-rtdb.firebaseio.com",
+        projectId: "general-tv1",
+        storageBucket: "general-tv1.firebasestorage.app",
+        messagingSenderId: "536527136676",
+        appId: "1:536527136676:web:73c2712eb4c18785704331"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    // TERE DONO UNIQUE PASSWORDS SECURITY LOGIC
+    function unlock() {
+        const userPass = document.getElementById('password').value;
+        if(userPass === "Realisticgaming12" || userPass === "Sunny976014H") {
+            document.getElementById('lockScreen').classList.add('hidden');
+            document.getElementById('controlPanel').classList.remove('hidden');
+            loadAdminList(); 
+        } else {
+            document.getElementById('loginError').innerText = "Access Denied! Galat Password Hai.";
+        }
+    }
+
+    function pushLink() {
+        const vTitle = document.getElementById('title').value;
+        const vUrl = document.getElementById('url').value;
+        const status = document.getElementById('status');
+
+        if(!vTitle || !vUrl) {
+            status.style.color = "#f87171";
+            status.innerText = "Error: Fields khali hain!";
+            return;
+        }
+
+        status.style.color = "#38bdf8";
+        status.innerText = "Adding to Cloud...";
+
+        database.ref('videoPlaylist/').push({
+            title: vTitle,
+            url: vUrl
+        }).then(() => {
+            status.style.color = "#4ade80";
+            status.innerText = "Video Added Successfully! 🚀";
+            document.getElementById('title').value = "";
+            document.getElementById('url').value = "";
+        }).catch((err) => {
+            status.style.color = "#f87171";
+            status.innerText = "Fail: " + err.message;
+        });
+    }
+
+    function loadAdminList() {
+        database.ref('videoPlaylist/').on('value', (snapshot) => {
+            const listContainer = document.getElementById('adminVideoList');
+            listContainer.innerHTML = "";
+            let hasVideos = false;
+
+            snapshot.forEach((childSnapshot) => {
+                hasVideos = true;
+                const videoId = childSnapshot.key;
+                const data = childSnapshot.val();
+
+                const row = document.createElement('div');
+                row.className = 'admin-video-item';
+                row.innerHTML = `
+                    <div class="v-title">🎬 ${data.title}</div>
+                    <button class="del-btn" onclick="deleteVideo('${videoId}')">🗑️ Delete</button>
+                `;
+                listContainer.insertBefore(row, listContainer.firstChild);
+            });
+
+            if(!hasVideos) {
+                listContainer.innerHTML = `<p style="text-align: center; color: #64748b; font-size: 13px;">No videos in database.</p>`;
+            }
+        });
+    }
+
+    function deleteVideo(id) {
+        if(confirm("Kya aap sach me delete karna chahte hain?")) {
+            database.ref('videoPlaylist/' + id).remove();
+        }
+    }
+</script>
+</body>
+</html>
